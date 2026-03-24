@@ -1,0 +1,713 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>脊源智控 - 高级演示门户</title>
+    <style>
+        /* 全局重置与基础设置 */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            transition: all 0.4s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+
+        /* 新增：滚动平滑行为，锚点导航平滑滚动 */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* 核心：强化版深蓝多层渐变背景 */
+        body {
+            background: 
+                radial-gradient(circle at 15% 15%, rgba(40, 80, 140, 0.25), transparent 55%),
+                radial-gradient(circle at 85% 85%, rgba(20, 50, 100, 0.3), transparent 60%),
+                linear-gradient(180deg, rgba(6, 18, 36, 0.98) 0%, rgba(3, 10, 22, 1) 100%);
+            min-height: 100vh;
+            color: #ccd6f6;
+            font-family: "Inter", "PingFang SC", "Microsoft YaHei", sans-serif;
+            -webkit-font-smoothing: antialiased;
+            line-height: 1.7;
+            overflow-x: hidden;
+        }
+
+        /* Canvas粒子背景层 */
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: -1;
+            pointer-events: none;
+        }
+
+        /* 导航栏：新增滚动动态样式的基础设置 */
+        .navbar {
+            padding: 1.5rem 6%;
+            border-bottom: 1px solid rgba(100, 121, 143, 0.15);
+            background: rgba(10, 25, 47, 0.6);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            /* 新增：滚动动画的过渡 */
+            transition: padding 0.3s ease, background 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        /* 新增：导航栏滚动后的样式 */
+        .navbar.scrolled {
+            padding: 0.8rem 6%;
+            background: rgba(10, 25, 47, 0.9);
+            box-shadow: 0 4px 20px rgba(0, 10, 30, 0.4);
+            border-bottom-color: transparent;
+        }
+
+        .navbar .logo {
+            font-size: 1.6rem;
+            font-weight: 700;
+            color: #e6f1ff;
+            letter-spacing: 1px;
+        }
+
+        .navbar .menu a {
+            color: #a8b2d1;
+            text-decoration: none;
+            margin-left: 2.5rem;
+            font-size: 1.05rem;
+            font-weight: 500;
+            position: relative;
+        }
+
+        .navbar .menu a::after {
+            content: '';
+            position: absolute;
+            width: 0;
+            height: 2px;
+            bottom: -5px;
+            left: 0;
+            background: linear-gradient(90deg, #64ffda, #4a9eff);
+            transition: width 0.3s ease;
+        }
+
+        .navbar .menu a:hover {
+            color: #e6f1ff;
+        }
+
+        .navbar .menu a:hover::after {
+            width: 100%;
+        }
+
+        /* 核心内容区 */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 6rem 6% 8rem;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 6rem;
+        }
+
+        /* 优化：主标题字体 */
+        .hero h1 {
+            font-size: 3.6rem;
+            font-weight: 800;
+            margin-bottom: 1.8rem;
+            letter-spacing: 1px;
+            line-height: 1.2;
+            background: linear-gradient(135deg, #ffffff 0%, #ccd6f6 40%, #88ccff 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            filter: drop-shadow(0 4px 20px rgba(100, 180, 255, 0.15));
+        }
+
+        /* 优化：副标题字体 */
+        .hero p {
+            font-size: 1.35rem;
+            color: #94a3c2;
+            max-width: 800px;
+            margin: 0 auto;
+            line-height: 1.9;
+            font-weight: 400;
+        }
+
+        /* 新增：核心数据栏样式 */
+        .data-bar {
+            display: flex;
+            justify-content: center;
+            gap: 4rem;
+            margin-top: 3rem;
+            flex-wrap: wrap;
+        }
+        .data-item {
+            text-align: center;
+        }
+        .data-item .num {
+            font-size: 2.8rem;
+            font-weight: 700;
+            color: #64b5ff;
+            display: block;
+            line-height: 1;
+        }
+        .data-item .label {
+            font-size: 1rem;
+            color: #8892b0;
+            margin-top: 0.8rem;
+            display: block;
+        }
+
+        /* 强制三列并排布局 */
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 2.5rem;
+            margin-top: 3.5rem;
+            /* 新增：3D视差的父级透视 */
+            perspective: 1200px;
+        }
+
+        .card-link {
+            display: block;
+            width: 100%;
+            height: 100%;
+            text-decoration: none;
+            color: inherit;
+        }
+
+        /* 卡片样式：新增3D视差、波纹效果的基础设置 */
+        .card {
+            background: linear-gradient(145deg, rgba(20, 40, 75, 0.75), rgba(12, 28, 55, 0.6));
+            border-radius: 16px;
+            padding: 2.5rem;
+            border: 1px solid rgba(100, 140, 200, 0.2);
+            box-shadow: 
+                0 10px 30px rgba(0, 10, 30, 0.4),
+                0 0 0 1px rgba(255, 255, 255, 0.03) inset;
+            height: 100%;
+            position: relative;
+            overflow: hidden;
+            /* 新增：3D视差相关设置 */
+            transform-style: preserve-3d;
+            will-change: transform;
+        }
+
+        /* 新增：卡片内部内容视差上浮 */
+        .card h3, .card p {
+            transform: translateZ(20px);
+        }
+
+        /* 卡片扫光效果 */
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(100, 200, 255, 0.08), transparent);
+            transition: left 0.6s ease;
+            z-index: 0;
+        }
+
+        /* 新增：点击波纹效果的样式 */
+        .card .ripple {
+            position: absolute;
+            border-radius: 50%;
+            background: rgba(100, 180, 255, 0.3);
+            transform: scale(0);
+            animation: ripple-animation 0.6s ease-out;
+            pointer-events: none;
+        }
+        @keyframes ripple-animation {
+            to {
+                transform: scale(4);
+                opacity: 0;
+            }
+        }
+
+        /* 卡片hover效果：保留上移，新增视差适配 */
+        .card:hover {
+            transform: translateY(-8px) scale(1.02);
+            box-shadow: 
+                0 18px 45px rgba(0, 15, 40, 0.55),
+                0 0 30px rgba(50, 120, 200, 0.15);
+            border-color: rgba(100, 180, 255, 0.4);
+            z-index: 10;
+        }
+
+        /* 新增：卡片点击按压效果 */
+        .card:active {
+            transform: translateY(-4px) scale(0.98);
+        }
+
+        .card:hover::before {
+            left: 100%;
+        }
+
+        .card h3 {
+            color: #e6f1ff;
+            font-size: 1.6rem;
+            margin-bottom: 1.2rem;
+            font-weight: 600;
+            position: relative;
+            z-index: 1;
+        }
+
+        .card p {
+            color: #9aa8c7;
+            font-size: 1.02rem;
+            line-height: 1.8;
+            position: relative;
+            z-index: 1;
+        }
+
+        /* 新增：滚动渐入动画的基础样式 */
+        .fade-in-element {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+        .fade-in-element.is-visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+        /* 新增：卡片依次延迟渐入 */
+        .card-grid .fade-in-element:nth-child(1) { transition-delay: 0.1s; }
+        .card-grid .fade-in-element:nth-child(2) { transition-delay: 0.2s; }
+        .card-grid .fade-in-element:nth-child(3) { transition-delay: 0.3s; }
+
+        /* 新增：关于区域样式 */
+        .about-section {
+            max-width: 1000px;
+            margin: 8rem auto 0;
+            text-align: center;
+            padding: 4rem 2rem;
+            border-top: 1px solid rgba(100, 121, 143, 0.1);
+        }
+        .about-section h2 {
+            font-size: 2.2rem;
+            color: #e6f1ff;
+            margin-bottom: 1.5rem;
+        }
+        .about-section p {
+            font-size: 1.1rem;
+            color: #8892b0;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /* 移动端适配 */
+        @media (max-width: 1024px) {
+            .card-grid {
+                gap: 1.5rem;
+            }
+            .hero h1 {
+                font-size: 2.8rem;
+            }
+            .data-bar {
+                gap: 2rem;
+            }
+            .data-item .num {
+                font-size: 2rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            /* 手机端改回单列 */
+            .card-grid {
+                grid-template-columns: 1fr;
+                gap: 2rem;
+            }
+            .hero h1 {
+                font-size: 2.2rem;
+                letter-spacing: 0;
+            }
+            .hero p {
+                font-size: 1.1rem;
+            }
+            .navbar .menu {
+                display: none;
+            }
+            .container {
+                padding: 3rem 5% 5rem;
+            }
+            .data-bar {
+                flex-direction: column;
+                gap: 2rem;
+                margin-top: 2rem;
+            }
+            /* 移动端关闭3D视差，避免卡顿 */
+            .card-grid {
+                perspective: none;
+            }
+            .card h3, .card p {
+                transform: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 粒子背景Canvas -->
+    <canvas id="particles-canvas"></canvas>
+
+    <!-- 导航栏：新增锚点id -->
+    <nav class="navbar" id="home">
+        <div class="logo">脊源智控</div>
+        <div class="menu">
+            <a href="#home">首页</a>
+            <a href="#function">功能</a>
+            <a href="#about">关于</a>
+        </div>
+    </nav>
+
+    <!-- 核心内容区 -->
+    <div class="container">
+        <!-- Hero区域：新增渐入类名 -->
+        <section class="hero fade-in-element">
+            <h1>中脊带工业园区风光热互补微电网系统调研与方案设计</h1>
+            <p>本报告聚焦国家“美丽中国”与区域协调发展战略下的“中脊带”地区（大致沿胡焕庸线两侧）</p>
+            
+            <!-- 新增：核心数据滚动栏 -->
+            <div class="data-bar fade-in-element">
+                <div class="data-item">
+                    <span class="num" data-target="30">0</span>
+                    <span class="label">绿电占比提升(%)</span>
+                </div>
+                <div class="data-item">
+                    <span class="num" data-target="3">0</span>
+                    <span class="label">投资回收期缩短(年)</span>
+                </div>
+                <div class="data-item">
+                    <span class="num" data-target="95">0</span>
+                    <span class="label">弃风弃光消纳率(%)</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 卡片模块：新增锚点id、渐入类名 -->
+        <div class="card-grid" id="function">
+            <div class="card fade-in-element">
+                <a href="http://localhost:8501/" class="card-link" target="_blank">
+                    <h3>用能痛点</h3>
+                    <p>基于宁夏园区真实数据，可视化展示文档中五大痛点的核心数据支撑（弃光弃风、可调负荷潜力、投资回收期对比等），让痛点更直观。</p>
+                </a>
+            </div>
+            <div class="card fade-in-element">
+                <a href="http://localhost:8502/" class="card-link" target="_blank">
+                    <h3>调度仿真</h3>
+                    <p>基于宁夏园区数据实现风光热储荷协同调度，对比无调度和脊源智控调度的效果，展示绿电占比提升、购电减少的核心价值</p>
+                </a>
+            </div>
+            <div class="card fade-in-element">
+                <a href="http://localhost:8503/" class="card-link" target="_blank">
+                    <h3>收益测算</h3>
+                    <p>支持用户调节电源投资、电价、碳价等参数，实时计算年收益、投资回收期、绿电占比等核心经济指标</p>
+                </a>
+            </div>
+        </div>
+
+        <!-- 新增：关于区域，补全导航锚点 -->
+        <section class="about-section fade-in-element" id="about">
+            <h2>关于脊源智控</h2>
+            <p>专注于中脊带工业园区风光热互补微电网系统的研发与落地，以智能调度技术为核心，助力园区实现绿电转型、降本增效，服务国家双碳战略与区域协调发展。</p>
+        </section>
+    </div>
+
+    <!-- 粒子效果JavaScript脚本 -->
+    <script>
+        const canvas = document.getElementById('particles-canvas');
+        const ctx = canvas.getContext('2d');
+
+        let particles = [];
+        let mouse = {
+            x: null,
+            y: null,
+            radius: 150
+        };
+        // 新增：hover卡片的标记，用于粒子聚集
+        let isHoverCard = false;
+        let hoverCardRect = null;
+
+        function setCanvasSize() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+
+        class Particle {
+            constructor(x = null, y = null) {
+                // 新增：支持点击爆炸时指定生成位置
+                this.x = x !== null ? x : Math.random() * canvas.width;
+                this.y = y !== null ? y : Math.random() * canvas.height;
+                this.size = Math.random() * 2 + 0.5;
+                this.baseX = this.x;
+                this.baseY = this.y;
+                this.density = (Math.random() * 30) + 1;
+                this.vx = (Math.random() - 0.5) * 0.3;
+                this.vy = (Math.random() - 0.5) * 0.3;
+                this.color = Math.random() > 0.5 ? 'rgba(100, 180, 255, 0.7)' : 'rgba(100, 255, 218, 0.5)';
+                // 新增：点击爆炸粒子的生命周期
+                this.life = x !== null ? 1 : null;
+            }
+
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = this.color;
+                ctx.fill();
+            }
+
+            update() {
+                // 鼠标交互
+                if (mouse.x !== null && mouse.y !== null) {
+                    let dx = mouse.x - this.x;
+                    let dy = mouse.y - this.y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    if (distance < mouse.radius) {
+                        let forceDirectionX = dx / distance;
+                        let forceDirectionY = dy / distance;
+                        let maxDistance = mouse.radius;
+                        let force = (maxDistance - distance) / maxDistance;
+                        this.x -= forceDirectionX * force * 0.5;
+                        this.y -= forceDirectionY * force * 0.5;
+                    }
+                }
+
+                // 新增：hover卡片时，粒子向卡片聚集
+                if (isHoverCard && hoverCardRect) {
+                    const cardCenterX = hoverCardRect.left + hoverCardRect.width / 2;
+                    const cardCenterY = hoverCardRect.top + hoverCardRect.height / 2;
+                    const dx = cardCenterX - this.x;
+                    const dy = cardCenterY - this.y;
+                    const distance = Math.sqrt(dx * dx + dy * dy);
+                    
+                    // 只对卡片范围内的粒子生效
+                    if (distance < 300) {
+                        const force = (300 - distance) / 300;
+                        this.x += dx * force * 0.02;
+                        this.y += dy * force * 0.02;
+                    }
+                }
+
+                // 基础漂浮移动
+                this.x += this.vx;
+                this.y += this.vy;
+
+                // 边界循环
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+
+                // 新增：爆炸粒子生命周期管理
+                if (this.life) {
+                    this.life -= 0.01;
+                    this.size *= 0.98;
+                    if (this.life <= 0) {
+                        this.size = 0;
+                    }
+                }
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const numberOfParticles = Math.floor((canvas.width * canvas.height) / 12000);
+            for (let i = 0; i < numberOfParticles; i++) {
+                particles.push(new Particle());
+            }
+        }
+
+        function connectParticles() {
+            for (let a = 0; a < particles.length; a++) {
+                for (let b = a; b < particles.length; b++) {
+                    let dx = particles[a].x - particles[b].x;
+                    let dy = particles[a].y - particles[b].y;
+                    let distance = Math.sqrt(dx * dx + dy * dy);
+
+                    if (distance < 120) {
+                        let opacity = 1 - (distance / 120);
+                        ctx.strokeStyle = `rgba(100, 160, 220, ${opacity * 0.35})`;
+                        ctx.lineWidth = 0.8;
+                        ctx.beginPath();
+                        ctx.moveTo(particles[a].x, particles[a].y);
+                        ctx.lineTo(particles[b].x, particles[b].y);
+                        ctx.stroke();
+                    }
+                }
+            }
+        }
+
+        // 新增：鼠标点击生成爆炸粒子
+        function createClickParticles(x, y) {
+            for (let i = 0; i < 15; i++) {
+                particles.push(new Particle(x, y));
+            }
+        }
+
+        function animate() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            // 过滤掉生命周期结束的爆炸粒子
+            particles = particles.filter(p => p.size > 0.1);
+            for (let i = 0; i < particles.length; i++) {
+                particles[i].draw();
+                particles[i].update();
+            }
+            connectParticles();
+            requestAnimationFrame(animate);
+        }
+
+        // 事件监听
+        window.addEventListener('resize', () => {
+            setCanvasSize();
+            initParticles();
+        });
+
+        window.addEventListener('mousemove', (event) => {
+            mouse.x = event.x;
+            mouse.y = event.y;
+        });
+
+        window.addEventListener('mouseout', () => {
+            mouse.x = null;
+            mouse.y = null;
+        });
+
+        // 新增：监听鼠标点击，生成爆炸粒子
+        window.addEventListener('click', (e) => {
+            createClickParticles(e.clientX, e.clientY);
+        });
+
+        // 启动
+        setCanvasSize();
+        initParticles();
+        animate();
+    </script>
+
+    <!-- 新增：滚动渐入动画脚本 -->
+    <script>
+        const fadeElements = document.querySelectorAll('.fade-in-element');
+        const observer = new IntersectionObserver((entries) => {
+            entries.forEach(entry => {
+                if (entry.isIntersecting) {
+                    entry.target.classList.add('is-visible');
+                    // 新增：触发数字滚动动画
+                    if (entry.target.querySelector('.num')) {
+                        runNumberAnimation();
+                    }
+                    observer.unobserve(entry.target);
+                }
+            });
+        }, { threshold: 0.1 });
+
+        fadeElements.forEach(el => observer.observe(el));
+    </script>
+
+    <!-- 新增：导航栏滚动动态样式脚本 -->
+    <script>
+        const navbar = document.querySelector('.navbar');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 50) {
+                navbar.classList.add('scrolled');
+            } else {
+                navbar.classList.remove('scrolled');
+            }
+        });
+    </script>
+
+    <!-- 新增：卡片3D视差效果脚本 -->
+    <script>
+        const cards = document.querySelectorAll('.card');
+        // 仅在桌面端开启3D视差
+        if (window.innerWidth > 768) {
+            cards.forEach(card => {
+                card.addEventListener('mousemove', (e) => {
+                    const rect = card.getBoundingClientRect();
+                    const x = e.clientX - rect.left; // 鼠标在卡片内的X坐标
+                    const y = e.clientY - rect.top; // 鼠标在卡片内的Y坐标
+                    
+                    const centerX = rect.width / 2;
+                    const centerY = rect.height / 2;
+                    
+                    // 计算旋转角度，最大±8度
+                    const rotateX = ((y - centerY) / centerY) * -8;
+                    const rotateY = ((x - centerX) / centerX) * 8;
+                    
+                    // 应用3D变换
+                    card.style.transform = `translateY(-8px) scale(1.02) rotateX(${rotateX}deg) rotateY(${rotateY}deg)`;
+                });
+
+                // 鼠标离开时恢复原状
+                card.addEventListener('mouseleave', () => {
+                    card.style.transform = `translateY(0) scale(1) rotateX(0) rotateY(0)`;
+                });
+
+                // 新增：监听卡片hover，触发粒子聚集
+                card.addEventListener('mouseenter', (e) => {
+                    isHoverCard = true;
+                    hoverCardRect = e.target.getBoundingClientRect();
+                });
+                card.addEventListener('mouseleave', () => {
+                    isHoverCard = false;
+                    hoverCardRect = null;
+                });
+            });
+        }
+    </script>
+
+    <!-- 新增：卡片点击波纹效果脚本 -->
+    <script>
+        cards.forEach(card => {
+            card.addEventListener('click', (e) => {
+                const ripple = document.createElement('span');
+                ripple.classList.add('ripple');
+                
+                const rect = card.getBoundingClientRect();
+                const size = Math.max(rect.width, rect.height);
+                const x = e.clientX - rect.left - size / 2;
+                const y = e.clientY - rect.top - size / 2;
+                
+                ripple.style.width = ripple.style.height = size + 'px';
+                ripple.style.left = x + 'px';
+                ripple.style.top = y + 'px';
+                
+                card.appendChild(ripple);
+                
+                // 动画结束后移除波纹元素
+                setTimeout(() => ripple.remove(), 600);
+            });
+        });
+    </script>
+
+    <!-- 新增：数字滚动动画脚本 -->
+    <script>
+        function runNumberAnimation() {
+            const numElements = document.querySelectorAll('.num');
+            numElements.forEach(numEl => {
+                const target = parseInt(numEl.getAttribute('data-target'));
+                const duration = 2000; // 动画时长2秒
+                const step = target / (duration / 16); // 60帧每秒
+                let current = 0;
+                
+                const timer = setInterval(() => {
+                    current += step;
+                    if (current >= target) {
+                        numEl.textContent = target;
+                        clearInterval(timer);
+                    } else {
+                        numEl.textContent = Math.floor(current);
+                    }
+                }, 16);
+            });
+        }
+    </script>
+</body>
+</html>
